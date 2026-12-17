@@ -36,7 +36,7 @@ public class Application : Gtk.Application {
         serversList = serverController.all ();
         Server.Model? selected = default_server ();
         if (selected == null) {
-            new Server.Dialog (serversList);
+            new Server.Dialog ();
             serversList = serverController.all ();
         }
         window = new Main.Window (serversList);
@@ -48,7 +48,7 @@ public class Application : Gtk.Application {
         serversList = serverController.all ();
         Server.Model? selected = default_server ();
         if (selected == null) {
-            new Server.Dialog (serversList);
+            new Server.Dialog ();
             serversList = serverController.all ();
             selected = default_server ();
         }

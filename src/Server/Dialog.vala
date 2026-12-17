@@ -1,7 +1,9 @@
 public class Server.Dialog : Granite.MessageDialog {
-    public Dialog (Gee.ArrayList<Server.Model> serversList) {
+    public bool was_saved { get; private set; default = false; }
+
+    public Dialog (Server.Model? server = null) {
         Object (
-            primary_text: "Connect to a Transmission server",
+            primary_text: server == null ? "Connect to a Transmission server" : "Edit server settings",
             secondary_text: "Enter the server's Transmission RPC connection details.",
             image_icon: GLib.Icon.new_for_string ("network-server"),
             buttons: Gtk.ButtonsType.NONE
@@ -31,6 +33,17 @@ public class Server.Dialog : Granite.MessageDialog {
         password_entry.hexpand = true;
         password_entry.visibility = false;
 
+        if (server != null) {
+            name_entry.text = server.name;
+            host_entry.text = server.host;
+            int port = int.parse (server.port);
+            if (port >= 1 && port <= 65535)
+                port_entry.value = port;
+            path_entry.text = server.path;
+            username_entry.text = server.user;
+            password_entry.text = server.pass;
+        }
+
         attach_field (grid, "Name", name_entry, 0);
         attach_field (grid, "Host", host_entry, 1);
         attach_field (grid, "Port", port_entry, 2);
@@ -39,7 +52,39 @@ public class Server.Dialog : Granite.MessageDialog {
         attach_field (grid, "Password", password_entry, 5);
 
         custom_bin.add (grid);
-        get_widget_for_response (Gtk.ResponseType.ACCEPT).can_default = true;
+        Gtk.Widget save_button = get_widget_for_response (Gtk.ResponseType.ACCEPT);
+        save_button.can_default = true;
+        if (server != null) {
+            save_button.sensitive = false;
+            name_entry.changed.connect (() => update_save_sensitivity (
+                save_button, server, name_entry, host_entry, port_entry, path_entry,
+                username_entry, password_entry
+            ));
+            host_entry.changed.connect (() => update_save_sensitivity (
+                save_button, server, name_entry, host_entry, port_entry, path_entry,
+                username_entry, password_entry
+            ));
+            port_entry.value_changed.connect (() => update_save_sensitivity (
+                save_button, server, name_entry, host_entry, port_entry, path_entry,
+                username_entry, password_entry
+            ));
+            path_entry.changed.connect (() => update_save_sensitivity (
+                save_button, server, name_entry, host_entry, port_entry, path_entry,
+                username_entry, password_entry
+            ));
+            username_entry.changed.connect (() => update_save_sensitivity (
+                save_button, server, name_entry, host_entry, port_entry, path_entry,
+                username_entry, password_entry
+            ));
+            password_entry.changed.connect (() => update_save_sensitivity (
+                save_button, server, name_entry, host_entry, port_entry, path_entry,
+                username_entry, password_entry
+            ));
+            update_save_sensitivity (
+                save_button, server, name_entry, host_entry, port_entry, path_entry,
+                username_entry, password_entry
+            );
+        }
         set_default_response (Gtk.ResponseType.ACCEPT);
         grid.show_all ();
 
@@ -49,12 +94,17 @@ public class Server.Dialog : Granite.MessageDialog {
                 chosen_path = "/transmission/rpc";
             Server.Model new_server = new Server.Model.for_saving (
                 name_entry.text, host_entry.text, port_entry.get_value_as_int ().to_string (),
-                chosen_path, username_entry.text, password_entry.text, true
+                chosen_path, username_entry.text, password_entry.text,
+                server == null ? true : server.auto
             );
             Server.Controller controller = new Server.Controller ();
-            if (!controller.save (new_server)) {
+            bool saved = server == null
+                ? controller.save (new_server)
+                : controller.update (server, new_server);
+            if (!saved) {
                 warning ("Could not save server configuration.");
             } else {
+                was_saved = true;
                 Client.Model probe = new Client.Model (new_server);
                 probe.all ();
                 if (probe.last_error != "") {
@@ -68,6 +118,19 @@ public class Server.Dialog : Granite.MessageDialog {
             }
         }
         destroy ();
+    }
+
+    private void update_save_sensitivity (Gtk.Widget save_button, Server.Model server,
+                                          Gtk.Entry name_entry, Gtk.Entry host_entry,
+                                          Gtk.SpinButton port_entry, Gtk.Entry path_entry,
+                                          Gtk.Entry username_entry, Gtk.Entry password_entry) {
+        save_button.sensitive =
+            name_entry.text != server.name ||
+            host_entry.text != server.host ||
+            port_entry.get_value_as_int ().to_string () != server.port ||
+            path_entry.text != server.path ||
+            username_entry.text != server.user ||
+            password_entry.text != server.pass;
     }
 
     private void attach_field (Gtk.Grid grid, string label_text, Gtk.Widget widget, int row) {

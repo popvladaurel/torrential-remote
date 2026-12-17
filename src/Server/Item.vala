@@ -2,6 +2,7 @@ public class Server.Item : Granite.Widgets.SourceList.Item {
     Gtk.Menu menu = new Gtk.Menu ();
     public Server.Model server;
     public signal void make_default_requested (Server.Model server);
+    public signal void edit_requested (Server.Model server);
 
     public Item (Server.Model server) {
         this.server = server;
@@ -27,10 +28,7 @@ public class Server.Item : Granite.Widgets.SourceList.Item {
         menu.add (default_item);
 
         Gtk.MenuItem edit = new Gtk.MenuItem.with_label ("Edit server settings");
-        edit.activate.connect (() => {
-            GLib.Application.get_default ().send_notification (null,
-                new Notification ("Edit server settings from the server configuration dialog."));
-        });
+        edit.activate.connect (() => edit_requested (server));
         menu.add (edit);
 
         Gtk.MenuItem remove = new Gtk.MenuItem.with_label ("Delete");

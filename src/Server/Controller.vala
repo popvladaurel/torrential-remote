@@ -68,6 +68,45 @@ class Server.Controller : Object {
         return write_servers (servers);
     }
 
+    public bool update (Server.Model existing_server, Server.Model updated_server) {
+        Gee.ArrayList<Server.Model> servers = read_servers ();
+        foreach (Server.Model stored_server in servers) {
+            if (!stored_server.equals (existing_server))
+                continue;
+
+            updated_server.is_default = stored_server.is_default;
+            updated_server.auto = stored_server.auto;
+            updated_server.sessionId = "";
+            updated_server.url = updated_server.rpc_url ();
+            stored_server.name = updated_server.name;
+            stored_server.host = updated_server.host;
+            stored_server.port = updated_server.port;
+            stored_server.path = updated_server.path;
+            stored_server.user = updated_server.user;
+            stored_server.pass = updated_server.pass;
+            stored_server.auto = updated_server.auto;
+            stored_server.url = updated_server.url;
+            stored_server.sessionId = updated_server.sessionId;
+            stored_server.is_default = updated_server.is_default;
+
+            if (!write_servers (servers))
+                return false;
+
+            existing_server.name = updated_server.name;
+            existing_server.host = updated_server.host;
+            existing_server.port = updated_server.port;
+            existing_server.path = updated_server.path;
+            existing_server.user = updated_server.user;
+            existing_server.pass = updated_server.pass;
+            existing_server.auto = updated_server.auto;
+            existing_server.url = updated_server.url;
+            existing_server.sessionId = updated_server.sessionId;
+            existing_server.is_default = updated_server.is_default;
+            return true;
+        }
+        return false;
+    }
+
     public bool set_default (Server.Model server) {
         Gee.ArrayList<Server.Model> servers = read_servers ();
         bool found = false;
@@ -111,6 +150,7 @@ class Server.Controller : Object {
                 if (data.has_member ("path")) server.path = data.get_string_member ("path");
                 if (data.has_member ("user")) server.user = data.get_string_member ("user");
                 if (data.has_member ("pass")) server.pass = data.get_string_member ("pass");
+                if (data.has_member ("auto")) server.auto = data.get_boolean_member ("auto");
                 if (data.has_member ("url")) server.url = data.get_string_member ("url");
                 if (data.has_member ("sessionId")) server.sessionId = data.get_string_member ("sessionId");
                 if (data.has_member ("is_default")) server.is_default = data.get_boolean_member ("is_default");
