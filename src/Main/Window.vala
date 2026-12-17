@@ -38,6 +38,7 @@ public class Main.Window : Gtk.ApplicationWindow {
         foreach (Server.Model server in savedServers) {
             Server.Item item = new Server.Item (server);
             item.make_default_requested.connect (set_default_server);
+            item.edit_requested.connect (edit_server);
             serverItems.add (item);
             serversList.root.add (item);
             if (server.is_default)
@@ -49,7 +50,7 @@ public class Main.Window : Gtk.ApplicationWindow {
         Gtk.Button add_button = new Gtk.Button.from_icon_name ("list-add-symbolic", Gtk.IconSize.BUTTON);
         add_button.tooltip_text = "Add a server";
         add_button.clicked.connect (() => {
-            new Server.Dialog (savedServers);
+            new Server.Dialog ();
         });
         actions.pack_start (add_button);
 
@@ -123,6 +124,18 @@ public class Main.Window : Gtk.ApplicationWindow {
             saved.is_default = saved.equals (server);
         foreach (Server.Item item in serverItems)
             item.update_label ();
+    }
+
+    private void edit_server (Server.Model server) {
+        Server.Dialog dialog = new Server.Dialog (server);
+        if (!dialog.was_saved)
+            return;
+        foreach (Server.Item item in serverItems) {
+            if (item.server == server)
+                item.update_label ();
+        }
+        if (selectedServer == server)
+            connect_to_server (server);
     }
 
     public bool before_destroy () {
